@@ -150,7 +150,9 @@ function confirmar(d,l){const fora=l.filter(s=>!s.ok).length;
 // análise de cotação: confere na tela e só envia ao grupo se o Hudson confirmar
 function cotar(piloto,arquivo){consultar('cotacao.json',{piloto,arquivo},'💲 Análise de cotação',mostraCot,'analise-cotacao.yml','de 3 a 5 minutos')}
 function telaCot(){sheet(el('h2','','💲 Análise de cotação'),el('p','','Antes, salve a planilha no Drive em DIR COMPRAS/COTAÇÕES (WhatsApp → Compartilhar → Drive). Vale a mais nova sem "ANALISADO".'),
- btn('Conferir na tela (não envia)','pri',()=>cotar('1','')),btn('Fechar','',fechar))}
+ btn('Rodar completa','pri',()=>sheet(el('h2','','Rodar completa?'),el('p','','Manda uma mensagem por item e o Excel para o CB STA - Cotações e salva no Drive.'),
+  btn('Sim, rodar','pri',()=>cotar('0','')),btn('Voltar','',telaCot))),
+ btn('Só conferir na tela (não envia)','',()=>cotar('1','')),btn('Fechar','',fechar))}
 function mostraCot(d){const ic={'APROVADO':'✅','REPROVADO':'❌'};
  const n=[el('h2','','💲 '+d.arquivo),el('p','',(d.piloto?'Nada foi enviado. ':'✅ Enviado ao CB STA - Cotações e salvo no Drive. ')+Object.entries(d.conta).filter(c=>c[1]).map(([k,v])=>v+' '+k.toLowerCase()).join(' · '))];
  d.itens.forEach(i=>n.push(linha((ic[i.res]||'⚠️')+' '+i.item+(i.und?' ('+i.und+')':''),i.oferta?'Cotado: '+R$(i.oferta[0])+' · '+i.oferta[1]:'Sem cotação',
