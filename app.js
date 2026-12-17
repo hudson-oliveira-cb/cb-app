@@ -25,6 +25,30 @@ const R=[
 ['gestao','🥇','Venda por produto','produtos.yml','Só leitura.',null],
 ['gestao','✅','Conferir rotinas do dia','conferir.yml','Confere e DISPARA o que ainda não rodou.',{modo:'resumo'}],
 ];
+// resumo de cada rotina: [o que faz, quando roda sozinha]
+const DESC={
+'estoque.yml':['Mostra os itens com estoque negativo no Odoo, por centro de custo, e salva o Excel no Drive.','Terça, por volta de 08h50'],
+'plancompras.yml':['Monta as planilhas de planejamento de compras das famílias da semana, salva no Drive e avisa os compradores.','Segunda, por volta das 10h'],
+'sugestao.yml':['Monta o balizador de compras da semana pelo estoque e pelas transferências. Itens ainda negativos vão para a Auditoria.','Quarta, por volta de 08h40'],
+'emergenciais.yml':['Acompanha pedidos emergenciais e atrasados e manda os avisos. Hoje está só em aviso: não cancela nada no Odoo.','Segunda a sexta, 07h52'],
+'pedidos-bebidas.yml':['Cota bebidas (Femsa e Ambev) e pede seu ok no Telegram. Depois de cotada a semana, só lê as respostas.','Segunda às 10h37; depois olha as respostas de hora em hora em dia útil'],
+'ambev.yml':['Atualiza a planilha de pendências da Ambev com as notas, confere o recebimento no Odoo e posta na Auditoria.','Terça e sexta, por volta de 14h50'],
+'ceasa.yml':['Compara os preços de hortifruti entre as lojas de SP no mês anterior e salva no Drive.','Dia 5, por volta das 10h'],
+'cotacao.yml':['Sorteia itens cotados com 3 ou mais preços e monta o mapa de auditoria da semana.','Junto com outras rotinas, quando chega planilha nova'],
+'buffet-manha.yml':['Posta o buffet operacional e o faturamento diário gerencial.','Terça a domingo, 10h22'],
+'buffet-16h.yml':['Posta a programação de reposições do buffet para o dia seguinte.','Segunda a sábado, por volta das 16h'],
+'cardapio.yml':['Confere o cardápio do salão (Santo André e São Bernardo). Pode desligar prato fora da lista e abrir chamado. Não muda preço.','Quarta, por volta de 07h25'],
+'adega.yml':['Compara a carta de vinhos do cardápio digital com a carta definitiva e o estoque.','Quarta, por volta de 07h45'],
+'requisicoes.yml':['Procura requisições com mais de 2 dias de atraso no Odoo e avisa. Só lê o Odoo.','Todo dia, por volta das 10h'],
+'transferencias.yml':['Gera as notas de transferência de Santo André para São Bernardo (Excel e PDF) e posta.','Todo dia, 13h37'],
+'delivery.yml':['Confere iFood, App CB e 99Food pelo GIA e pode pausar ou ligar itens.','Todo dia, 09h40'],
+'food99.yml':['Confere no portal 99Food o funcionamento e a promoção das duas lojas.','Todo dia, 10h20'],
+'faturamento.yml':['Posta o faturamento diário de Santo André e São Bernardo.','Todo dia, por volta das 10h'],
+'cmv.yml':['Atualiza o CMV Diário (transferências, baixas e faturamento) e posta o print.','Todo dia, 16h'],
+'consumo.yml':['Monta a prévia do painel de gás, energia e água.','Segunda, por volta de 15h15'],
+'consumo-fechamento.yml':['Fecha o consumo do mês anterior e posta uma vez, quando as quatro faturas estiverem no Excel.','Confere todo dia, por volta de 15h25'],
+'produtos.yml':['Levanta a venda por produto de Santo André e salva no Drive. Não posta nada.','Todo dia, por volta de 06h40'],
+'conferir.yml':['Confere se as rotinas do dia rodaram e dispara a que faltou.','Várias vezes ao dia, das 07h às 17h']};
 const BREVE=[['📥','Lançar recebimentos'],['🔍','Conferir transferências e lançamentos'],['🧮','Protocolo contas a pagar'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário']];
 const $=id=>document.getElementById(id);let tab='compras',state={},timer;
 const key=()=>{try{return localStorage.getItem('k')||''}catch(e){return''}};
@@ -44,7 +68,7 @@ function label(f){const s=state[f];if(!s)return'…';if(s.err)return'⚠️ não
 function draw(){
  $('nav').replaceChildren(...TABS.map(([id,i,n])=>{const b=el('button',id===tab?'on':'');b.append(el('span','',i),n);b.onclick=()=>{tab=id;draw();load()};return b}));
  const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n),el('small','',sub));c.append(el('div','ic',i),x);
-  if(r){const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);b.onclick=()=>ask(r);c.append(b)}return c};
+  if(r){c.onclick=()=>ask(r);const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);c.append(b)}return c};
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
   :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
@@ -58,10 +82,14 @@ async function load(){if(!key())return setup();
 function sheet(...n){$('sheet').replaceChildren(...n);$('veil').hidden=false}
 const close=()=>$('veil').hidden=true;
 function btn(t,c,f){const b=el('button','big '+c,t);b.onclick=f;return b}
-function ask(r){preparaSom();const n=[el('h2','',r[1]+' '+r[2]),el('p','',r[4])];
+function ask(r){preparaSom();const[faz,quando]=DESC[r[3]]||[r[4],''];
+ const n=[el('h2','',r[1]+' '+r[2]),el('p','',faz)];
+ if(quando)n.push(el('p','','🕒 Roda sozinha: '+quando));
+ n.push(el('p','','Última vez: '+label(r[3])));
+ if(running(state[r[3]]))return sheet(...n,btn('Fechar','',close));
  if(r[5]===null)n.push(btn('Rodar agora','pri',()=>go(r,null)));
- else n.push(btn('Rodar de verdade','pri',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
- sheet(...n,btn('Cancelar','',close))}
+ else n.push(el('p','','Rodando de verdade: '+r[4]),btn('Rodar de verdade','pri',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
+ sheet(...n,btn('Fechar','',close))}
 async function go(r,p){close();const inputs=p===null?{}:{piloto:p,...(r[5]||{})};
  state[r[3]]={status:'queued',created_at:new Date().toISOString()};draw();
  try{const q=await api(r[3]+'/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});
