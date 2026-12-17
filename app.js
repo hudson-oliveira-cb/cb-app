@@ -31,6 +31,11 @@ const key=()=>{try{return localStorage.getItem('k')||''}catch(e){return''}};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const api=(p,o={})=>fetch(API+p,{...o,cache:'no-store',headers:{Authorization:'Bearer '+key(),Accept:'application/vnd.github+json'}});
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4500)}
+let som;
+function preparaSom(){try{som=som||new(window.AudioContext||window.webkitAudioContext)();som.resume()}catch(e){}}
+function apita(){try{[0,.18].forEach((t,i)=>{const o=som.createOscillator(),g=som.createGain();o.frequency.value=i?1320:880;g.gain.value=.15;o.connect(g);g.connect(som.destination);o.start(som.currentTime+t);o.stop(som.currentTime+t+.15)})}catch(e){}}
+function popup(titulo,texto,rotulo,f){apita();const some=()=>$('aviso').hidden=true;
+ $('caixa').replaceChildren(el('h2','',titulo),el('p','',texto),...(f?[btn(rotulo,'pri',()=>{some();f()})]:[]),btn(f?'Depois':'OK','',some));$('aviso').hidden=false}
 const running=s=>s&&s.status&&s.status!=='completed';
 function label(f){const s=state[f];if(!s)return'…';if(s.err)return'⚠️ não consegui ler';if(!s.status)return'Ainda não rodou';
  const d=new Date(s.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -43,20 +48,24 @@ function draw(){
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
   :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
+const disparadas={};
 async function load(){if(!key())return setup();
- await Promise.all(R.filter(r=>r[0]===tab).map(async r=>{try{const q=await api(r[3]+'/runs?per_page=1');if(!q.ok)throw q.status;
-  state[r[3]]=(await q.json()).workflow_runs[0]||{}}catch(e){state[r[3]]={err:e};if(e===401){toast('Chave inválida ou vencida');setup()}}}));draw()}
+ await Promise.all(R.filter(r=>r[0]===tab||disparadas[r[3]]).map(async r=>{try{const q=await api(r[3]+'/runs?per_page=1');if(!q.ok)throw q.status;
+  const u=(await q.json()).workflow_runs[0]||{},t=disparadas[r[3]];
+  if(t){if(!(Date.parse(u.created_at)>=t-60000))return;
+   if(u.status==='completed'){delete disparadas[r[3]];popup(u.conclusion==='success'?'✅ Pronto':'❌ Falhou',r[1]+' '+r[2]+(u.conclusion==='success'?' terminou.':' não terminou.'))}}
+  state[r[3]]=u}catch(e){state[r[3]]={err:e};if(e===401){toast('Chave inválida ou vencida');setup()}}}));draw()}
 function sheet(...n){$('sheet').replaceChildren(...n);$('veil').hidden=false}
 const close=()=>$('veil').hidden=true;
 function btn(t,c,f){const b=el('button','big '+c,t);b.onclick=f;return b}
-function ask(r){const n=[el('h2','',r[1]+' '+r[2]),el('p','',r[4])];
+function ask(r){preparaSom();const n=[el('h2','',r[1]+' '+r[2]),el('p','',r[4])];
  if(r[5]===null)n.push(btn('Rodar agora','pri',()=>go(r,null)));
  else n.push(btn('Rodar de verdade','pri',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
  sheet(...n,btn('Cancelar','',close))}
 async function go(r,p){close();const inputs=p===null?{}:{piloto:p,...(r[5]||{})};
  state[r[3]]={status:'queued',created_at:new Date().toISOString()};draw();
  try{const q=await api(r[3]+'/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});
-  if(!q.ok)throw q.status;toast('Disparado. O resultado leva alguns minutos.');setTimeout(load,8000)}
+  if(!q.ok)throw q.status;disparadas[r[3]]=Date.now();toast('Disparado. Aviso aqui quando terminar.');setTimeout(load,8000)}
  catch(e){delete state[r[3]];toast('Não disparou ('+e+'). Confira a chave e a internet.');load()}}
 function setup(){const i=el('input');i.type='password';i.placeholder='Cole aqui a chave do GitHub';i.autocomplete='off';
  sheet(el('h2','','Primeiro acesso'),el('p','','A chave fica guardada só neste aparelho.'),i,
@@ -68,16 +77,22 @@ const dia=d=>d.slice(8)+'/'+d.slice(5,7);
 function tile(i,n,sub,f){const c=el('div','card'),x=el('div','tx'),b=el('button','run','›');x.append(el('b','',n),el('small','',sub));b.setAttribute('aria-label',n);b.onclick=f;c.append(el('div','ic',i),x,b);return c}
 async function ler(arq){const q=await fetch(REPO+'contents/dados/'+arq+'?ref=app-dados',{cache:'no-store',headers:{Authorization:'Bearer '+key(),Accept:'application/vnd.github.raw+json'}});
  if(q.status===403)throw'perm';if(q.status===404)return null;if(!q.ok)throw q.status;return q.json()}
-async function consultar(arq,inputs,titulo,mostrar){const minha=++vez;const cancelar=btn('Fechar','',fechar);
- sheet(el('h2','',titulo),el('p','','⏳ Consultando… leva cerca de 1 minuto. Pode deixar aberto.'),cancelar);
+async function consultar(arq,inputs,titulo,mostrar){const minha=++vez;preparaSom();$('aviso').hidden=true;
+ const espera=el('p','','⏳ Consultando… leva cerca de 1 minuto. Pode fechar que eu aviso quando ficar pronto.');
+ sheet(el('h2','',titulo),espera,btn('Fechar e me avisar','',fechar));
+ // se a tela de espera ainda está aberta, mostra direto; senão, popup
+ const entrega=(ok,f)=>{if(espera.isConnected&&!$('veil').hidden){apita();f()}else popup(ok?'✅ Pronto':'❌ Não deu certo',titulo,ok?'Ver resultado':'Ver o erro',f)};
+ const erro=t=>()=>sheet(el('h2','',titulo),el('p','',t),btn('Fechar','',fechar));
  try{const antes=await ler(arq);
   const q=await api('app-consulta.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});if(!q.ok)throw q.status;
-  for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,5000));if(minha!==vez)return;
-   const d=await ler(arq);if(d&&(!antes||d.gerado!==antes.gerado)){if(minha!==vez)return;
-    if(d.erro)return sheet(el('h2','',titulo),el('p','','❌ '+d.erro),btn('Fechar','',fechar));return mostrar(d)}}
-  throw'demorou demais'}
- catch(e){if(minha!==vez)return;sheet(el('h2','',titulo),el('p','',e==='perm'?'Falta uma permissão na chave: no GitHub, edite a chave "App Rotinas" e ponha Contents = Read-only.':'❌ Não consegui ('+e+').'),btn('Fechar','',fechar))}}
-const fechar=()=>{vez++;close()};
+  const fim=Date.now()+300000;let falhas=0;
+  for(;;){await new Promise(r=>setTimeout(r,5000));if(minha!==vez)return;
+   let d;try{d=await ler(arq);falhas=0}catch(e){if(e==='perm'||++falhas>5)throw e;continue}
+   if(minha!==vez)return;
+   if(d&&(!antes||d.gerado!==antes.gerado)){if(d.erro)return entrega(false,erro('❌ '+d.erro));return entrega(true,()=>mostrar(d))}
+   if(Date.now()>fim)throw'demorou demais'}}
+ catch(e){if(minha!==vez)return;entrega(false,erro(e==='perm'?'Falta uma permissão na chave: no GitHub, edite a chave "App Rotinas" e ponha Contents = Read-only.':'❌ Não consegui ('+e+').'))}}
+const fechar=()=>close();
 function linha(t,...sub){const d=el('div','res');d.append(el('b','',t),...sub.map(s=>typeof s==='string'?el('small','',s):s));return d}
 const LOJ=[['STA','Santo André'],['SBC','São Bernardo'],['ANH','Anhembi'],['MRB','Morumbi'],['PAT','Pátio Paulista'],['TIE','Tietê'],['TUC','Tucuruvi'],['ELD','Eldorado'],['JK','JK'],['MP','Market Place'],['ALPH','Alphaville'],['OSC','Osasco'],['GRV','Granja Viana'],['JUN','Jundiaí'],['LIM','Limeira'],['CAMP','Campinas Iguatemi'],['CAMS','Campinas Shopping'],['SJRP','Rio Preto']];
 const nl=s=>(LOJ.find(l=>l[0]===s)||[s,s])[1];
@@ -132,6 +147,6 @@ function confirmar(d,l){const fora=l.filter(s=>!s.ok).length;
    const feitas=new Set(r.res.filter(x=>x.ok).map(x=>x.id));d.sdcs=d.sdcs.filter(s=>!feitas.has(s.id));d.alertas=0;feitas.forEach(id=>marcadas.delete(id));
    sheet(el('h2','','Resultado'),...r.res.map(x=>linha((x.ok?'✅ ':'⚠️ ')+x.msg)),btn('Voltar à lista','pri',()=>mostraSdc(d)),btn('Fechar','',fechar))})),
   btn('Voltar','',()=>mostraSdc(d)))}
-$('refresh').onclick=load;setInterval(()=>{if(!document.hidden&&key()&&R.some(r=>r[0]===tab&&running(state[r[3]])))load()},15000);
+$('refresh').onclick=load;setInterval(()=>{if(!document.hidden&&key()&&(Object.keys(disparadas).length||R.some(r=>r[0]===tab&&running(state[r[3]]))))load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key())load()});
 draw();load();

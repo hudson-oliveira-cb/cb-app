@@ -28,9 +28,11 @@ select,input{margin-bottom:8px}select{width:100%;padding:14px;border-radius:12px
 h3{font-size:15px;margin:14px 0 4px}.sdc{display:flex;gap:10px;align-items:center}.sdc input{width:26px;height:26px;margin:0;flex:none}.abre{flex:1;min-width:0;border:0;background:none;text-align:left;font:inherit;color:inherit;position:relative;padding-right:18px}.abre b{display:block}.abre span{position:absolute;right:0;top:8px;font-size:22px;color:#1c6dd0}.big:disabled{opacity:.5}
 .big.pri{background:#1c6dd0;color:#fff}
 input{width:100%;padding:14px;border-radius:12px;border:1px solid #b9c6dd;font-size:16px}
+.aviso{position:fixed;inset:0;background:#0009;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px}.aviso .sheet{border-radius:22px;max-width:420px;padding-bottom:18px;text-align:center}
 [hidden]{display:none!important}
 .toast{position:fixed;left:14px;right:14px;bottom:calc(90px + env(safe-area-inset-bottom));background:#12213f;color:#fff;padding:13px;border-radius:14px;z-index:4;font-size:14px;text-align:center}
 </style></head><body>
 <header><h1>Rotinas</h1><button id="refresh">Atualizar</button></header>
 <main id="main"></main><nav id="nav"></nav><div id="veil" class="veil" hidden><div class="sheet" id="sheet"></div></div>
+<div id="aviso" class="aviso" hidden><div class="sheet" id="caixa"></div></div>
 <div id="toast" class="toast" hidden></div><script src="app.js"></script></body></html>
