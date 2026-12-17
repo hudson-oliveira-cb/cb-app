@@ -79,15 +79,30 @@ async function consultar(arq,inputs,titulo,mostrar){const minha=++vez;const canc
  catch(e){if(minha!==vez)return;sheet(el('h2','',titulo),el('p','',e==='perm'?'Falta uma permissão na chave: no GitHub, edite a chave "App Rotinas" e ponha Contents = Read-only.':'❌ Não consegui ('+e+').'),btn('Fechar','',fechar))}}
 const fechar=()=>{vez++;close()};
 function linha(t,...sub){const d=el('div','res');d.append(el('b','',t),...sub.map(s=>typeof s==='string'?el('small','',s):s));return d}
+const LOJ=[['STA','Santo André'],['SBC','São Bernardo'],['ANH','Anhembi'],['MRB','Morumbi'],['PAT','Pátio Paulista'],['TIE','Tietê'],['TUC','Tucuruvi'],['ELD','Eldorado'],['JK','JK'],['MP','Market Place'],['ALPH','Alphaville'],['OSC','Osasco'],['GRV','Granja Viana'],['JUN','Jundiaí'],['LIM','Limeira'],['CAMP','Campinas Iguatemi'],['CAMS','Campinas Shopping'],['SJRP','Rio Preto']];
+const nl=s=>(LOJ.find(l=>l[0]===s)||[s,s])[1];
+function seletor(){let m;try{m=JSON.parse(localStorage.getItem('lojas'))}catch(e){}const set=new Set(Array.isArray(m)?m:['STA','SBC']),caixa=el('div'),atalhos=el('div','chips'),chips=el('div','chips');
+ const guarda=()=>{try{localStorage.setItem('lojas',JSON.stringify([...set]))}catch(e){}};
+ const pinta=()=>chips.replaceChildren(...LOJ.map(([s,n])=>{const b=el('button','chip'+(set.has(s)?' on':''),n);b.setAttribute('aria-pressed',set.has(s));b.onclick=()=>{set.has(s)?set.delete(s):set.add(s);guarda();pinta()};return b}));
+ [['Minhas 2',['STA','SBC']],['Todas',LOJ.map(l=>l[0])],['Limpar',[]]].forEach(([n,v])=>{const b=el('button','chip',n);b.onclick=()=>{set.clear();v.forEach(x=>set.add(x));guarda();pinta()};atalhos.append(b)});
+ pinta();caixa.append(el('p','','Lojas (toque para marcar):'),atalhos,chips);return{caixa,escolhidas:()=>[...set]}}
 function telaHist(){const item=el('input');item.placeholder='Item (ex.: limão taiti)';
  const sel=(ops)=>{const s=el('select');s.append(...ops.map(([v,n])=>{const o=el('option','',n);o.value=v;return o}));return s};
- const dias=sel([['30','Últimos 30 dias'],['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Último ano']]),lojas=sel([['STA,SBC','Santo André e São Bernardo'],['STA','Só Santo André'],['SBC','Só São Bernardo']]);
- sheet(el('h2','','🗂️ Histórico de preços'),item,dias,lojas,btn('Buscar','pri',()=>{const t=item.value.trim();if(t.length<3)return toast('Digite pelo menos 3 letras');
-  consultar('historico.json',{modo:'historico',item:t,dias:dias.value,lojas:lojas.value},'🗂️ '+t,d=>{
-   const n=[el('h2','','🗂️ '+d.busca),el('p','','Últimos '+d.dias+' dias · '+d.lojas.join(' e ')+(d.total_grupos>d.itens.length?' · mostrando '+d.itens.length+' de '+d.total_grupos+' produtos, digite um nome mais completo':''))];
+ const dias=sel([['30','Últimos 30 dias'],['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Último ano']]);
+ const{caixa,escolhidas}=seletor();
+ sheet(el('h2','','🗂️ Histórico de preços'),item,dias,caixa,btn('Buscar','pri',()=>{const t=item.value.trim(),l=escolhidas();if(t.length<3)return toast('Digite pelo menos 3 letras');if(!l.length)return toast('Escolha pelo menos uma loja');
+  consultar('historico.json',{modo:'historico',item:t,dias:dias.value,lojas:l.join(',')},'🗂️ '+t,d=>{
+   const n=[el('h2','','🗂️ '+d.busca),el('p','','Últimos '+d.dias+' dias · '+d.lojas.map(nl).join(', ')+(d.total_grupos>d.itens.length?' · mostrando '+d.itens.length+' de '+d.total_grupos+' produtos, digite um nome mais completo':''))];
    if(!d.itens.length)n.push(el('p','','Nenhuma compra desse item no período.'));
-   d.itens.forEach(i=>{const x=linha(i.item+' ('+i.und+')','Menor: '+R$(i.menor.preco)+' · '+i.menor.forn+' · '+i.menor.loja+' '+dia(i.menor.data),'Último: '+R$(i.ultimo.preco)+' · '+i.ultimo.forn+' '+dia(i.ultimo.data));
-    const det=el('details'),sm=el('summary','',i.n+' compra(s), '+i.fornecedores+' fornecedor(es)');det.append(sm,...i.compras.map(c=>el('small','',dia(c.data)+' '+c.loja+' · '+R$(c.preco)+' x '+c.qtd+' · '+c.forn)));x.append(det);n.push(x)});
+   const blocos=[];
+   d.itens.forEach(i=>{const x=linha(i.item+' ('+i.und+')','Menor: '+R$(i.menor.preco)+' · '+i.menor.forn+' · '+nl(i.menor.loja)+' '+dia(i.menor.data),'Última compra de cada loja:',
+     ...i.por_loja.map(c=>nl(c.loja)+': '+R$(c.preco)+' · '+dia(c.data)+' · '+c.forn.split(' - ')[0]),...(i.sem.length?['Sem compra: '+i.sem.map(nl).join(', ')]:[]));
+    const det=el('details'),sm=el('summary','',i.n+' compra(s), '+i.fornecedores+' fornecedor(es)');det.append(sm,...i.compras.map(c=>el('small','',dia(c.data)+' '+nl(c.loja)+' · '+R$(c.preco)+' x '+c.qtd+' · '+c.forn)));x.append(det);blocos.push(x)});
+   const area=el('div');
+   if(blocos.length>1){const s=el('select');s.setAttribute('aria-label','Produto');
+    [['','Escolha o produto ('+blocos.length+')'],...d.itens.map((i,k)=>[String(k),i.item.replace(/ \[[^\]]*\]/,'')+' ('+i.und+')']),['*','Mostrar todos']].forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});
+    s.onchange=()=>area.replaceChildren(...(s.value==='*'?blocos:s.value===''?[]:[blocos[+s.value]]));n.push(s,area)}
+   else n.push(...blocos);
    sheet(...n,btn('Nova busca','',telaHist),btn('Fechar','',fechar))})}),btn('Fechar','',fechar))}
 function telaSdc(){consultar('sdc.json',{modo:'sdc'},'🛒 Solicitações pendentes',mostraSdc)}
 function mostraSdc(d){const n=[el('h2','','🛒 Solicitações pendentes'),el('p','',d.sdcs.length?'Toque numa solicitação para ver os itens.':'Nenhuma SDC pendente agora. ✅')];
