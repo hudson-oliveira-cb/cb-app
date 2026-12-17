@@ -95,7 +95,8 @@ function draw(){
   if(r){c.onclick=()=>ask(r);const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);c.append(b)}c.append(el('p','desc',r?CURTA[r[3]]||r[4]:sub));return c};
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
   :tab==='monitor'?[tile('🌡️','Temperatura','Última leitura da câmara fria. Toque para ver ou checar agora.',telaTemp),tile('🎭','Couvert','Contas do salão conferidas no Simphony. Toque para ver ou checar agora.',telaCouv)]
-  :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
+  :[...(tab==='gestao'?[tile('🏢','Escritório virtual','Agentes, pendências e o Gerente. Abre no Claude.',()=>window.open('https://claude.ai/artifact/QaairR9gEUqiiqKCxKKuQp','_blank'))]:[]),
+   ...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
 const disparadas={};
 async function load(){if(!key())return setup();
