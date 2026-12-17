@@ -25,6 +25,30 @@ const R=[
 ['gestao','🥇','Venda por produto','produtos.yml','Só leitura.',null],
 ['gestao','✅','Conferir rotinas do dia','conferir.yml','Confere e DISPARA o que ainda não rodou.',{modo:'resumo'}],
 ];
+// descrição curta que aparece no cartão
+const CURTA={
+'estoque.yml':'Lista os itens com estoque negativo por centro de custo e posta na Auditoria.',
+'plancompras.yml':'Gera as planilhas de compras das famílias da semana e avisa os compradores.',
+'sugestao.yml':'Monta o balizador de compras da semana pelo estoque e transferências.',
+'emergenciais.yml':'Acompanha pedidos emergenciais e atrasados e envia os avisos.',
+'pedidos-bebidas.yml':'Cota Femsa e Ambev e lê sua resposta. Sem o seu ok, nada é enviado.',
+'ambev.yml':'Atualiza as pendências da Ambev com as notas e confere o recebimento.',
+'ceasa.yml':'Compara os preços de hortifruti do mês entre as lojas de SP.',
+'cotacao.yml':'Sorteia itens cotados e monta o mapa de auditoria da semana.',
+'buffet-manha.yml':'Posta o buffet operacional e o faturamento gerencial.',
+'buffet-16h.yml':'Posta a programação de reposições do buffet de amanhã.',
+'cardapio.yml':'Confere o cardápio do salão, desliga prato fora da lista e abre chamado.',
+'adega.yml':'Confere a carta de vinhos digital contra a carta definitiva e o estoque.',
+'requisicoes.yml':'Avisa sobre requisições com mais de 2 dias de atraso no Odoo.',
+'transferencias.yml':'Gera e posta as notas de transferência de Santo André para São Bernardo.',
+'delivery.yml':'Confere iFood, App CB e 99Food e pode pausar ou ligar itens.',
+'food99.yml':'Confere funcionamento e promoção das duas lojas no 99Food.',
+'faturamento.yml':'Posta o faturamento do dia de Santo André e São Bernardo.',
+'cmv.yml':'Atualiza o CMV do dia e posta o print.',
+'consumo.yml':'Monta a prévia do painel de gás, energia e água.',
+'consumo-fechamento.yml':'Fecha o consumo do mês quando as quatro faturas estiverem no Excel.',
+'produtos.yml':'Levanta a venda por produto de Santo André. Não posta nada.',
+'conferir.yml':'Confere as rotinas do dia e dispara a que faltou.'};
 // resumo de cada rotina: [o que faz, quando roda sozinha]
 const DESC={
 'estoque.yml':['Mostra os itens com estoque negativo no Odoo, por centro de custo, e salva o Excel no Drive.','Terça, por volta de 08h50'],
@@ -67,8 +91,8 @@ function label(f){const s=state[f];if(!s)return'…';if(s.err)return'⚠️ não
  return running(s)?'⏳ Rodando…'+t:(s.conclusion==='success'?'✅ ':'❌ Falhou ')+d+t}
 function draw(){
  $('nav').replaceChildren(...TABS.map(([id,i,n])=>{const b=el('button',id===tab?'on':'');b.append(el('span','',i),n);b.onclick=()=>{tab=id;draw();load()};return b}));
- const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n),el('small','',sub));c.append(el('div','ic',i),x);
-  if(r){c.onclick=()=>ask(r);const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);c.append(b)}return c};
+ const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n));if(r)x.append(el('small','quando',sub));c.append(el('div','ic',i),x);
+  if(r){c.onclick=()=>ask(r);const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);c.append(b)}c.append(el('p','desc',r?CURTA[r[3]]||r[4]:sub));return c};
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
   :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
@@ -102,7 +126,7 @@ function setup(){const i=el('input');i.type='password';i.placeholder='Cole aqui 
 const REPO='https://api.github.com/repos/hudson-oliveira-cb/cb-rotinas/';let vez=0;
 const R$=v=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dia=d=>d.slice(8)+'/'+d.slice(5,7);
-function tile(i,n,sub,f){const c=el('div','card'),x=el('div','tx'),b=el('button','run','›');x.append(el('b','',n),el('small','',sub));b.setAttribute('aria-label',n);b.onclick=f;c.append(el('div','ic',i),x,b);return c}
+function tile(i,n,sub,f){const c=el('div','card'),x=el('div','tx'),b=el('button','run','›');x.append(el('b','',n));b.setAttribute('aria-label',n);c.onclick=f;c.append(el('div','ic',i),x,b,el('p','desc',sub));return c}
 async function ler(arq){const q=await fetch(REPO+'contents/dados/'+arq+'?ref=app-dados',{cache:'no-store',headers:{Authorization:'Bearer '+key(),Accept:'application/vnd.github.raw+json'}});
  if(q.status===403)throw'perm';if(q.status===404)return null;if(!q.ok)throw q.status;return q.json()}
 async function consultar(arq,inputs,titulo,mostrar,wf='app-consulta.yml',tempo='cerca de 1 minuto'){const minha=++vez;preparaSom();$('aviso').hidden=true;

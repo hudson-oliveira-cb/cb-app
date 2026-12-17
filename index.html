@@ -10,9 +10,10 @@ body{font:16px -apple-system,system-ui,Roboto,sans-serif;background:#eef3fb;colo
 header{background:linear-gradient(135deg,#0b3d91,#1c6dd0);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
 h1{font-size:24px}header button{background:#ffffff26;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-size:15px}
 main{padding:12px;max-width:640px;margin:auto}
-.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px #0b3d911a;display:flex;gap:12px;align-items:center}
-.ic{font-size:26px;width:46px;height:46px;background:#e3edfc;border-radius:13px;display:grid;place-items:center;flex:none}
-.tx{flex:1;min-width:0}.tx b{display:block}.tx small{color:#5b6b8c;display:block;font-size:13px}
+.card{background:#fff;border-radius:20px;padding:18px 16px;margin-bottom:12px;box-shadow:0 1px 4px #0b3d911a;display:grid;grid-template-columns:52px minmax(0,1fr) auto;column-gap:14px;row-gap:12px;align-items:center}
+.ic{font-size:28px;width:52px;height:52px;background:#e3edfc;border-radius:14px;display:grid;place-items:center}
+.tx b{display:block;font-size:18px;line-height:1.25}.tx small{color:#5b6b8c;display:block;font-size:13px;margin-top:3px}
+.desc{grid-column:1/-1;color:#3d4d70;font-size:15.5px;line-height:1.4}
 .run{border:0;background:#1c6dd0;color:#fff;border-radius:50%;width:46px;height:46px;font-size:18px;flex:none}
 .run:disabled{background:#b9c6dd}.soon{opacity:.6}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #d8e2f3;padding-bottom:env(safe-area-inset-bottom)}
@@ -35,4 +36,4 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #b9c6dd;font-s
 <header><h1>Rotinas</h1><button id="refresh">Atualizar</button></header>
 <main id="main"></main><nav id="nav"></nav><div id="veil" class="veil" hidden><div class="sheet" id="sheet"></div></div>
 <div id="aviso" class="aviso" hidden><div class="sheet" id="caixa"></div></div>
-<div id="toast" class="toast" hidden></div><script src="app.js"></script></body></html>
+<div id="toast" class="toast" hidden></div><script src="app.js?v=2"></script></body></html>
