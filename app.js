@@ -25,7 +25,7 @@ const R=[
 ['gestao','🥇','Venda por produto','produtos.yml','Só leitura.',null],
 ['gestao','✅','Conferir rotinas do dia','conferir.yml','Confere e DISPARA o que ainda não rodou.',{modo:'resumo'}],
 ];
-const BREVE=[['🛒','Aprovar solicitações de compra'],['📥','Lançar recebimentos'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário'],['💲','Análise de cotação'],['🗂️','Histórico de compra']];
+const BREVE=[['📥','Lançar recebimentos'],['🔍','Conferir transferências e lançamentos'],['🧮','Protocolo contas a pagar'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário'],['💲','Análise de cotação']];
 const $=id=>document.getElementById(id);let tab='compras',state={},timer;
 const key=()=>{try{return localStorage.getItem('k')||''}catch(e){return''}};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -41,7 +41,8 @@ function draw(){
  const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n),el('small','',sub));c.append(el('div','ic',i),x);
   if(r){const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);b.onclick=()=>ask(r);c.append(b)}return c};
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
-  :R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))))}
+  :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc)]:[]),
+   ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
 async function load(){if(!key())return setup();
  await Promise.all(R.filter(r=>r[0]===tab).map(async r=>{try{const q=await api(r[3]+'/runs?per_page=1');if(!q.ok)throw q.status;
   state[r[3]]=(await q.json()).workflow_runs[0]||{}}catch(e){state[r[3]]={err:e};if(e===401){toast('Chave inválida ou vencida');setup()}}}));draw()}
@@ -60,6 +61,45 @@ async function go(r,p){close();const inputs=p===null?{}:{piloto:p,...(r[5]||{})}
 function setup(){const i=el('input');i.type='password';i.placeholder='Cole aqui a chave do GitHub';i.autocomplete='off';
  sheet(el('h2','','Primeiro acesso'),el('p','','A chave fica guardada só neste aparelho.'),i,
   btn('Entrar','pri',()=>{if(!i.value.trim())return;try{localStorage.setItem('k',i.value.trim())}catch(e){return toast('Este navegador não deixa guardar a chave')}close();state={};load()}))}
+// ---------- consultas: o robô grava o resultado no branch app-dados e o app lê ----------
+const REPO='https://api.github.com/repos/hudson-oliveira-cb/cb-rotinas/';let vez=0;
+const R$=v=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dia=d=>d.slice(8)+'/'+d.slice(5,7);
+function tile(i,n,sub,f){const c=el('div','card'),x=el('div','tx'),b=el('button','run','›');x.append(el('b','',n),el('small','',sub));b.setAttribute('aria-label',n);b.onclick=f;c.append(el('div','ic',i),x,b);return c}
+async function ler(arq){const q=await fetch(REPO+'contents/dados/'+arq+'?ref=app-dados',{cache:'no-store',headers:{Authorization:'Bearer '+key(),Accept:'application/vnd.github.raw+json'}});
+ if(q.status===403)throw'perm';if(q.status===404)return null;if(!q.ok)throw q.status;return q.json()}
+async function consultar(arq,inputs,titulo,mostrar){const minha=++vez;const cancelar=btn('Fechar','',fechar);
+ sheet(el('h2','',titulo),el('p','','⏳ Consultando… leva cerca de 1 minuto. Pode deixar aberto.'),cancelar);
+ try{const antes=await ler(arq);
+  const q=await api('app-consulta.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});if(!q.ok)throw q.status;
+  for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,5000));if(minha!==vez)return;
+   const d=await ler(arq);if(d&&(!antes||d.gerado!==antes.gerado)){if(minha!==vez)return;
+    if(d.erro)return sheet(el('h2','',titulo),el('p','','❌ '+d.erro),btn('Fechar','',fechar));return mostrar(d)}}
+  throw'demorou demais'}
+ catch(e){if(minha!==vez)return;sheet(el('h2','',titulo),el('p','',e==='perm'?'Falta uma permissão na chave: no GitHub, edite a chave "App Rotinas" e ponha Contents = Read-only.':'❌ Não consegui ('+e+').'),btn('Fechar','',fechar))}}
+const fechar=()=>{vez++;close()};
+function linha(t,...sub){const d=el('div','res');d.append(el('b','',t),...sub.map(s=>typeof s==='string'?el('small','',s):s));return d}
+function telaHist(){const item=el('input');item.placeholder='Item (ex.: limão taiti)';
+ const sel=(ops)=>{const s=el('select');s.append(...ops.map(([v,n])=>{const o=el('option','',n);o.value=v;return o}));return s};
+ const dias=sel([['30','Últimos 30 dias'],['90','Últimos 90 dias'],['180','Últimos 6 meses'],['365','Último ano']]),lojas=sel([['STA,SBC','Santo André e São Bernardo'],['STA','Só Santo André'],['SBC','Só São Bernardo']]);
+ sheet(el('h2','','🗂️ Histórico de preços'),item,dias,lojas,btn('Buscar','pri',()=>{const t=item.value.trim();if(t.length<3)return toast('Digite pelo menos 3 letras');
+  consultar('historico.json',{modo:'historico',item:t,dias:dias.value,lojas:lojas.value},'🗂️ '+t,d=>{
+   const n=[el('h2','','🗂️ '+d.busca),el('p','','Últimos '+d.dias+' dias · '+d.lojas.join(' e ')+(d.total_grupos>d.itens.length?' · mostrando '+d.itens.length+' de '+d.total_grupos+' produtos, digite um nome mais completo':''))];
+   if(!d.itens.length)n.push(el('p','','Nenhuma compra desse item no período.'));
+   d.itens.forEach(i=>{const x=linha(i.item+' ('+i.und+')','Menor: '+R$(i.menor.preco)+' · '+i.menor.forn+' · '+i.menor.loja+' '+dia(i.menor.data),'Último: '+R$(i.ultimo.preco)+' · '+i.ultimo.forn+' '+dia(i.ultimo.data));
+    const det=el('details'),sm=el('summary','',i.n+' compra(s), '+i.fornecedores+' fornecedor(es)');det.append(sm,...i.compras.map(c=>el('small','',dia(c.data)+' '+c.loja+' · '+R$(c.preco)+' x '+c.qtd+' · '+c.forn)));x.append(det);n.push(x)});
+   sheet(...n,btn('Nova busca','',telaHist),btn('Fechar','',fechar))})}),btn('Fechar','',fechar))}
+function telaSdc(){consultar('sdc.json',{modo:'sdc'},'🛒 Solicitações pendentes',mostraSdc)}
+function mostraSdc(d){const n=[el('h2','','🛒 Solicitações pendentes'),el('p','',d.sdcs.length?'Toque numa solicitação para ver os itens.':'Nenhuma SDC pendente agora. ✅')];
+ d.sdcs.forEach(s=>n.push(btn((s.ok?'✅ ':'⚠️ ')+s.loja+' · '+s.forn.split(' - ')[0]+' · '+R$(s.total),'',()=>umaSdc(d,s))));
+ sheet(...n,btn('Fechar','',fechar))}
+function umaSdc(d,s){const n=[el('h2','',s.nome+' · '+s.loja),el('p','',s.forn+(s.comprador?' · '+s.comprador:'')+' · '+R$(s.total))];
+ s.itens.forEach(i=>n.push(linha((i.st==='ok'?'✅ ':'⚠️ ')+i.item,i.qtd+' '+i.und+' x '+R$(i.preco),el('small',i.st==='ok'?'':'alto',i.ref))));
+ n.push(btn('Aprovar','pri',()=>sheet(el('h2','','Aprovar '+s.nome+'?'),el('p','',s.forn+' · '+R$(s.total)+(s.ok?'':' · ATENÇÃO: há item fora do aprovado')+'. Ela vira pedido de compra no Odoo.'),
+  btn('Sim, aprovar','pri',()=>consultar('aprovacao.json',{modo:'aprovar',sdc:String(s.id),assinatura:s.assinatura,piloto:'0'},'Aprovando '+s.nome,r=>{
+    if(r.ok)d.sdcs=d.sdcs.filter(x=>x.id!==s.id);sheet(el('h2','',r.ok?'✅ Feito':'⚠️ Não aprovada'),el('p','',r.msg),btn('Voltar à lista','pri',()=>mostraSdc(d)),btn('Fechar','',fechar))})),
+  btn('Voltar','',()=>umaSdc(d,s)))),btn('Voltar','',()=>mostraSdc(d)));
+ sheet(...n)}
 $('refresh').onclick=load;setInterval(()=>{if(!document.hidden&&key()&&R.some(r=>r[0]===tab&&running(state[r[3]])))load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key())load()});
 draw();load();
