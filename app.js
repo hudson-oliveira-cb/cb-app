@@ -25,7 +25,7 @@ const R=[
 ['gestao','🥇','Venda por produto','produtos.yml','Só leitura.',null],
 ['gestao','✅','Conferir rotinas do dia','conferir.yml','Confere e DISPARA o que ainda não rodou.',{modo:'resumo'}],
 ];
-const BREVE=[['📥','Lançar recebimentos'],['🔍','Conferir transferências e lançamentos'],['🧮','Protocolo contas a pagar'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário'],['💲','Análise de cotação']];
+const BREVE=[['📥','Lançar recebimentos'],['🔍','Conferir transferências e lançamentos'],['🧮','Protocolo contas a pagar'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário']];
 const $=id=>document.getElementById(id);let tab='compras',state={},timer;
 const key=()=>{try{return localStorage.getItem('k')||''}catch(e){return''}};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -46,7 +46,7 @@ function draw(){
  const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n),el('small','',sub));c.append(el('div','ic',i),x);
   if(r){const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);b.onclick=()=>ask(r);c.append(b)}return c};
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
-  :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc)]:[]),
+  :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
 const disparadas={};
 async function load(){if(!key())return setup();
@@ -77,15 +77,15 @@ const dia=d=>d.slice(8)+'/'+d.slice(5,7);
 function tile(i,n,sub,f){const c=el('div','card'),x=el('div','tx'),b=el('button','run','›');x.append(el('b','',n),el('small','',sub));b.setAttribute('aria-label',n);b.onclick=f;c.append(el('div','ic',i),x,b);return c}
 async function ler(arq){const q=await fetch(REPO+'contents/dados/'+arq+'?ref=app-dados',{cache:'no-store',headers:{Authorization:'Bearer '+key(),Accept:'application/vnd.github.raw+json'}});
  if(q.status===403)throw'perm';if(q.status===404)return null;if(!q.ok)throw q.status;return q.json()}
-async function consultar(arq,inputs,titulo,mostrar){const minha=++vez;preparaSom();$('aviso').hidden=true;
- const espera=el('p','','⏳ Consultando… leva cerca de 1 minuto. Pode fechar que eu aviso quando ficar pronto.');
+async function consultar(arq,inputs,titulo,mostrar,wf='app-consulta.yml',tempo='cerca de 1 minuto'){const minha=++vez;preparaSom();$('aviso').hidden=true;
+ const espera=el('p','','⏳ Consultando… leva '+tempo+'. Pode fechar que eu aviso quando ficar pronto.');
  sheet(el('h2','',titulo),espera,btn('Fechar e me avisar','',fechar));
  // se a tela de espera ainda está aberta, mostra direto; senão, popup
  const entrega=(ok,f)=>{if(espera.isConnected&&!$('veil').hidden){apita();f()}else popup(ok?'✅ Pronto':'❌ Não deu certo',titulo,ok?'Ver resultado':'Ver o erro',f)};
  const erro=t=>()=>sheet(el('h2','',titulo),el('p','',t),btn('Fechar','',fechar));
  try{const antes=await ler(arq);
-  const q=await api('app-consulta.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});if(!q.ok)throw q.status;
-  const fim=Date.now()+300000;let falhas=0;
+  const q=await api(wf+'/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});if(!q.ok)throw q.status;
+  const fim=Date.now()+600000;let falhas=0;
   for(;;){await new Promise(r=>setTimeout(r,5000));if(minha!==vez)return;
    let d;try{d=await ler(arq);falhas=0}catch(e){if(e==='perm'||++falhas>5)throw e;continue}
    if(minha!==vez)return;
@@ -147,6 +147,17 @@ function confirmar(d,l){const fora=l.filter(s=>!s.ok).length;
    const feitas=new Set(r.res.filter(x=>x.ok).map(x=>x.id));d.sdcs=d.sdcs.filter(s=>!feitas.has(s.id));d.alertas=0;feitas.forEach(id=>marcadas.delete(id));
    sheet(el('h2','','Resultado'),...r.res.map(x=>linha((x.ok?'✅ ':'⚠️ ')+x.msg)),btn('Voltar à lista','pri',()=>mostraSdc(d)),btn('Fechar','',fechar))})),
   btn('Voltar','',()=>mostraSdc(d)))}
+// análise de cotação: confere na tela e só envia ao grupo se o Hudson confirmar
+function cotar(piloto,arquivo){consultar('cotacao.json',{piloto,arquivo},'💲 Análise de cotação',mostraCot,'analise-cotacao.yml','de 3 a 5 minutos')}
+function telaCot(){sheet(el('h2','','💲 Análise de cotação'),el('p','','Antes, salve a planilha no Drive em DIR COMPRAS/COTAÇÕES (WhatsApp → Compartilhar → Drive). Vale a mais nova sem "ANALISADO".'),
+ btn('Conferir na tela (não envia)','pri',()=>cotar('1','')),btn('Fechar','',fechar))}
+function mostraCot(d){const ic={'APROVADO':'✅','REPROVADO':'❌'};
+ const n=[el('h2','','💲 '+d.arquivo),el('p','',(d.piloto?'Nada foi enviado. ':'✅ Enviado ao CB STA - Cotações e salvo no Drive. ')+Object.entries(d.conta).filter(c=>c[1]).map(([k,v])=>v+' '+k.toLowerCase()).join(' · '))];
+ d.itens.forEach(i=>n.push(linha((ic[i.res]||'⚠️')+' '+i.item+(i.und?' ('+i.und+')':''),i.oferta?'Cotado: '+R$(i.oferta[0])+' · '+i.oferta[1]:'Sem cotação',
+  i.ref?'Referência: '+R$(i.ref[0])+' · '+i.ref[1].split(' - ')[0]+' · '+nl(i.ref[2])+' '+dia(i.ref[3]):'Sem referência comparável')));
+ if(d.piloto)n.push(btn('Enviar ao grupo','pri',()=>sheet(el('h2','','Enviar ao grupo?'),el('p','',d.itens.length+' mensagens e o Excel vão para o CB STA - Cotações.'),
+  btn('Sim, enviar','pri',()=>cotar('0',d.arquivo)),btn('Voltar','',()=>mostraCot(d)))));
+ sheet(...n,btn('Fechar','',fechar))}
 $('refresh').onclick=load;setInterval(()=>{if(!document.hidden&&key()&&(Object.keys(disparadas).length||R.some(r=>r[0]===tab&&running(state[r[3]]))))load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key())load()});
 draw();load();
