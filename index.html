@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';connect-src 'self' https://api.github.com;base-uri 'none';form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Rotinas">
+<meta name="theme-color" content="#0b3d91"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Rotinas</title><style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:16px -apple-system,system-ui,Roboto,sans-serif;background:#eef3fb;color:#12213f;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,#0b3d91,#1c6dd0);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
+h1{font-size:24px}header button{background:#ffffff26;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-size:15px}
+main{padding:12px;max-width:640px;margin:auto}
+.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px #0b3d911a;display:flex;gap:12px;align-items:center}
+.ic{font-size:26px;width:46px;height:46px;background:#e3edfc;border-radius:13px;display:grid;place-items:center;flex:none}
+.tx{flex:1;min-width:0}.tx b{display:block}.tx small{color:#5b6b8c;display:block;font-size:13px}
+.run{border:0;background:#1c6dd0;color:#fff;border-radius:50%;width:46px;height:46px;font-size:18px;flex:none}
+.run:disabled{background:#b9c6dd}.soon{opacity:.6}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #d8e2f3;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:9px 0;color:#7a89a8;font-size:12px}nav span{display:block;font-size:22px}nav .on{color:#0b3d91;font-weight:700}
+.veil{position:fixed;inset:0;background:#0009;z-index:3;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet p{color:#5b6b8c;margin:6px 0 14px;font-size:14px}
+.big{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:600;margin-top:8px;background:#e3edfc;color:#0b3d91}
+.big.pri{background:#1c6dd0;color:#fff}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #b9c6dd;font-size:16px}
+[hidden]{display:none!important}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(90px + env(safe-area-inset-bottom));background:#12213f;color:#fff;padding:13px;border-radius:14px;z-index:4;font-size:14px;text-align:center}
+</style></head><body>
+<header><h1>Rotinas</h1><button id="refresh">Atualizar</button></header>
+<main id="main"></main><nav id="nav"></nav><div id="veil" class="veil" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast" hidden></div><script src="app.js"></script></body></html>
