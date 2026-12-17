@@ -1,5 +1,5 @@
 const API='https://api.github.com/repos/hudson-oliveira-cb/cb-rotinas/actions/workflows/';
-const TABS=[['compras','🛒','Compras'],['loja','🏪','Loja'],['delivery','🛵','Delivery'],['gestao','📊','Gestão'],['breve','⏳','No Claude']];
+const TABS=[['compras','🛒','Compras'],['loja','🏪','Loja'],['delivery','🛵','Delivery'],['gestao','📊','Gestão'],['monitor','🌡️','Monitor'],['breve','⏳','No Claude']];
 // [aba, ícone, nome, arquivo, o que faz ao rodar de verdade, entradas extras]
 const R=[
 ['compras','📦','Estoque negativo','estoque.yml','Posta os álbuns no grupo da Auditoria.'],
@@ -94,6 +94,7 @@ function draw(){
  const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n));if(r)x.append(el('small','quando',sub));c.append(el('div','ic',i),x);
   if(r){c.onclick=()=>ask(r);const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);c.append(b)}c.append(el('p','desc',r?CURTA[r[3]]||r[4]:sub));return c};
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
+  :tab==='monitor'?[tile('🌡️','Temperatura','Última leitura da câmara fria. Toque para ver ou checar agora.',telaTemp),tile('🎭','Couvert','Contas do salão conferidas no Simphony. Toque para ver ou checar agora.',telaCouv)]
   :[...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
 const disparadas={};
@@ -215,3 +216,49 @@ function mostraCot(d){const ic={'APROVADO':'✅','REPROVADO':'❌'};
 $('refresh').onclick=load;setInterval(()=>{if(!document.hidden&&key()&&(Object.keys(disparadas).length||R.some(r=>r[0]===tab&&running(state[r[3]]))))load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key())load()});
 draw();load();
+
+// ---------- Monitor: robô da conta compras (repositório couvert-cb-sta) ----------
+const REPO2='https://api.github.com/repos/comprascbsantoandre/couvert-cb-sta/';
+const key2=()=>{try{return localStorage.getItem('k2')||''}catch(e){return''}};
+const h2=()=>({Authorization:'Bearer '+key2(),Accept:'application/vnd.github+json'});
+async function ler2(arq){const q=await fetch(REPO2+'contents/'+arq+'?ref=main',{cache:'no-store',headers:{...h2(),Accept:'application/vnd.github.raw+json'}});
+ if(q.status===401||q.status===403)throw'perm';if(q.status===404)return null;if(!q.ok)throw q.status;return q.json()}
+function setup2(volta){const i=el('input');i.type='password';i.placeholder='Cole aqui a chave da conta compras';i.autocomplete='off';
+ sheet(el('h2','','Chave da conta compras'),el('p','','Uma vez só. Fica guardada só neste aparelho. Dá acesso ao repositório couvert-cb-sta.'),i,
+  btn('Guardar','pri',()=>{if(!i.value.trim())return;try{localStorage.setItem('k2',i.value.trim())}catch(e){return toast('Este navegador não deixa guardar a chave')}volta()}),btn('Fechar','',fechar))}
+const hora=iso=>{if(!iso)return'—';const d=new Date(iso),h=new Date(),hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===h.toDateString()?'hoje às '+hm:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+hm};
+const erro2=e=>e==='perm'?'A chave da conta compras não vale (vencida ou sem permissão). Toque em Trocar chave.':'Não consegui ler ('+e+').';
+function telaMon(titulo,msg,mais){sheet(el('h2','',titulo),...(typeof msg==='string'?[el('p','',msg)]:msg),...(mais||[]))}
+// dispara o workflow, espera o arquivo mudar e mostra
+async function checar(titulo,arq,campo,wf,inputs,antes,mostrar){const minha=++vez;
+ telaMon(titulo,'⏳ Checando agora… leva de 1 a 2 minutos. Pode esperar aqui.',[btn('Fechar','',fechar)]);
+ try{const q=await fetch(REPO2+'actions/workflows/'+wf+'/dispatches',{method:'POST',headers:h2(),body:JSON.stringify({ref:'main',inputs})});
+  if(q.status===401||q.status===403)throw'perm';if(!q.ok)throw q.status;
+  const fim=Date.now()+420000;
+  for(;;){await new Promise(r=>setTimeout(r,6000));if(minha!==vez)return;
+   const d=await ler2(arq);if(minha!==vez)return;
+   if(d&&d[campo]!==(antes&&antes[campo])){apita();return mostrar(d)}
+   if(Date.now()>fim)throw'demorou demais'}}
+ catch(e){if(minha===vez)telaMon(titulo,erro2(e),[btn('Tentar de novo','pri',()=>checar(titulo,arq,campo,wf,inputs,antes,mostrar)),btn('Fechar','',fechar)])}}
+const trocar=v=>btn('Trocar chave','',()=>setup2(v));
+async function telaTemp(){if(!key2())return setup2(telaTemp);telaMon('🌡️ Temperatura','Lendo…');
+ try{mostraTemp(await ler2('dados/temperatura.json'))}catch(e){telaMon('🌡️ Temperatura',erro2(e),[trocar(telaTemp),btn('Fechar','',fechar)])}}
+function mostraTemp(d){const T='🌡️ Temperatura',agora=btn('Checar agora','pri',()=>checar(T,'dados/temperatura.json','gerado','temperatura.yml',{silencioso:'true'},d,mostraTemp));
+ if(!d||!d.sensores||!d.sensores.length)return telaMon(T,'Ainda sem leitura registrada. Toque em Checar agora.',[agora,btn('Fechar','',fechar)]);
+ const ls=d.sensores.map(s=>{const ruim=s.situacao&&!/^OK$/i.test(s.situacao)&&!/estabiliz/i.test(s.situacao);
+  const x=linha((ruim?'🚨 ':'✅ ')+s.nome+' · '+Number(s.temp).toFixed(1).replace('.',',')+' °C',
+   (s.faixa?'Faixa '+s.faixa+' °C · ':'')+(s.situacao||''),(s.ambiente!=null?'Ambiente '+Number(s.ambiente).toFixed(1).replace('.',',')+' °C':''),
+   s.fora_desde?'Fora da faixa desde '+s.fora_desde:'',(s.pico!=null?'Pico '+Number(s.pico).toFixed(1).replace('.',',')+' °C':''));
+  if(ruim)x.firstChild.classList.add('alto');return x});
+ telaMon(T,[el('p','','Última leitura: '+hora(d.gerado)),...ls],[agora,btn('Fechar','',fechar)])}
+async function telaCouv(){if(!key2())return setup2(telaCouv);telaMon('🎭 Couvert','Lendo…');
+ try{const hb=await ler2('dados/heartbeat.json');let est=null;
+  if(hb&&hb.ultima_rodada){est=await ler2('dados/estado/'+hb.ultima_rodada.slice(0,10)+'.json')}
+  mostraCouv(hb,est)}catch(e){telaMon('🎭 Couvert',erro2(e),[trocar(telaCouv),btn('Fechar','',fechar)])}}
+function mostraCouv(hb,est){const T='🎭 Couvert',agora=btn('Checar agora','pri',()=>checar(T,'dados/heartbeat.json','ultima_rodada','couvert.yml',{},hb,async d=>{let e=null;try{e=await ler2('dados/estado/'+d.ultima_rodada.slice(0,10)+'.json')}catch(x){}mostraCouv(d,e)}));
+ if(!hb)return telaMon(T,'Ainda sem rodada registrada. Toque em Checar agora.',[agora,btn('Fechar','',fechar)]);
+ const c=Object.values((est&&est.contas)||{}),ab=c.filter(x=>x.status==='aberta').length,al=c.filter(x=>x.alertado),co=c.filter(x=>x.corrigida).length,gr=c.filter(x=>x.graves&&x.graves.length).length;
+ const pend=al.length-co;
+ telaMon(T,[el('p','','Última rodada: '+hora(hb.ultima_rodada)),
+  linha('Contas lidas hoje: '+(hb.contas_lidas!=null?hb.contas_lidas:c.length),'Abertas agora: '+ab),
+  linha((pend>0?'🚨 ':'✅ ')+'Alertas: '+al.length,co+' corrigidas'+(pend>0?' · '+pend+' ainda em aberto':'')+(gr?' · '+gr+' com problema grave':''))],[agora,trocar(()=>telaCouv()),btn('Fechar','',fechar)])}
