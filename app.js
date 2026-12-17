@@ -93,6 +93,7 @@ function telaHist(){const item=el('input');item.placeholder='Item (ex.: limão t
  sheet(el('h2','','🗂️ Histórico de preços'),item,dias,caixa,btn('Buscar','pri',()=>{const t=item.value.trim(),l=escolhidas();if(t.length<3)return toast('Digite pelo menos 3 letras');if(!l.length)return toast('Escolha pelo menos uma loja');
   consultar('historico.json',{modo:'historico',item:t,dias:dias.value,lojas:l.join(',')},'🗂️ '+t,d=>{
    const n=[el('h2','','🗂️ '+d.busca),el('p','','Últimos '+d.dias+' dias · '+d.lojas.map(nl).join(', ')+(d.total_grupos>d.itens.length?' · mostrando '+d.itens.length+' de '+d.total_grupos+' produtos, digite um nome mais completo':''))];
+   if(d.bloqueadas&&d.bloqueadas.length)n.push(el('p','','🔒 Seu usuário do Odoo não tem acesso a: '+d.bloqueadas.map(nl).join(', ')+'. Só as demais foram consultadas.'));
    if(!d.itens.length)n.push(el('p','','Nenhuma compra desse item no período.'));
    const blocos=[];
    d.itens.forEach(i=>{const x=linha(i.item+' ('+i.und+')','Menor: '+R$(i.menor.preco)+' · '+i.menor.forn+' · '+nl(i.menor.loja)+' '+dia(i.menor.data),'Última compra de cada loja:',
