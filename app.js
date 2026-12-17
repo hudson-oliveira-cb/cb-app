@@ -6,7 +6,7 @@ const R=[
 ['compras','🧾','Plan Compras','plancompras.yml','Gera as planilhas da semana no Drive.'],
 ['compras','⚖️','Sugestão de compras','sugestao.yml','Monta o balizador da semana.'],
 ['compras','🚨','Emergenciais e follow-up','emergenciais.yml','Envia os avisos de pedidos.'],
-['compras','🥤','Bebidas: cotar e ler Telegram','pedidos-bebidas.yml','Cota e pede o seu ok no Telegram. Sem o ok, nada é enviado.'],
+['compras','🥤','Checar Telegram','pedidos-bebidas.yml','Cota e pede o seu ok no Telegram. Sem o ok, nada é enviado.'],
 ['compras','🍺','Pendências Ambev','ambev.yml','Atualiza a planilha e posta na Auditoria.'],
 ['compras','🥬','Comparativo Ceasa','ceasa.yml','Monta o comparativo do mês.'],
 ['compras','🔎','Auditoria de cotação','cotacao.yml','Processa a cotação nova.'],
