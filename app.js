@@ -203,7 +203,7 @@ function confirmar(d,l){const fora=l.filter(s=>!s.ok).length;
   btn('Voltar','',()=>mostraSdc(d)))}
 // análise de cotação: confere na tela e só envia ao grupo se o Hudson confirmar
 function cotar(piloto,arquivo){consultar('cotacao.json',{piloto,arquivo},'💲 Análise de cotação',mostraCot,'analise-cotacao.yml','de 3 a 5 minutos')}
-function telaCot(){sheet(el('h2','','💲 Análise de cotação'),el('p','','Antes, salve a planilha no Drive em DIR COMPRAS/COTAÇÕES (WhatsApp → Compartilhar → Drive). Vale a mais nova sem "ANALISADO".'),
+function telaCot(){sheet(el('h2','','💲 Análise de cotação'),el('p','','Antes, salve a planilha no Drive em DIR COMPRAS/COTAÇÕES (WhatsApp → Compartilhar → Drive). Roda todas as salvas nos últimos 7 dias que ainda não têm a versão "ANALISADO".'),
  btn('Rodar completa','pri',()=>sheet(el('h2','','Rodar completa?'),el('p','','Manda uma mensagem por item e o Excel para o CB STA - Cotações e salva no Drive.'),
   btn('Sim, rodar','pri',()=>cotar('0','')),btn('Voltar','',telaCot))),
  btn('Só conferir na tela (não envia)','',()=>cotar('1','')),btn('Fechar','',fechar))}
@@ -212,7 +212,7 @@ function mostraCot(d){const ic={'APROVADO':'✅','REPROVADO':'❌'};
  d.itens.forEach(i=>n.push(linha((ic[i.res]||'⚠️')+' '+i.item+(i.und?' ('+i.und+')':''),i.oferta?'Cotado: '+R$(i.oferta[0])+' · '+i.oferta[1]:'Sem cotação',
   i.ref?'Referência: '+R$(i.ref[0])+' · '+i.ref[1].split(' - ')[0]+' · '+nl(i.ref[2])+' '+dia(i.ref[3]):'Sem referência comparável')));
  if(d.piloto)n.push(btn('Enviar ao grupo','pri',()=>sheet(el('h2','','Enviar ao grupo?'),el('p','',d.itens.length+' mensagens e o Excel vão para o CB STA - Cotações.'),
-  btn('Sim, enviar','pri',()=>cotar('0',d.arquivo)),btn('Voltar','',()=>mostraCot(d)))));
+  btn('Sim, enviar','pri',()=>cotar('0',d.varios?'':d.arquivo)),btn('Voltar','',()=>mostraCot(d)))));
  sheet(...n,btn('Fechar','',fechar))}
 $('refresh').onclick=load;setInterval(()=>{if(!document.hidden&&key()&&(Object.keys(disparadas).length||R.some(r=>r[0]===tab&&running(state[r[3]]))))load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key())load()});
