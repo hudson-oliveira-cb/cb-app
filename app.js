@@ -64,7 +64,7 @@ const DESC={
 'cardapio.yml':['Confere o cardápio do salão (Santo André e São Bernardo). Pode desligar prato fora da lista e abrir chamado. Não muda preço.','Quarta, por volta de 07h25'],
 'adega.yml':['Compara a carta de vinhos do cardápio digital com a carta definitiva e o estoque.','Quarta, por volta de 07h45'],
 'requisicoes.yml':['Procura requisições com mais de 2 dias de atraso no Odoo e avisa. Só lê o Odoo.','Todo dia, por volta das 10h'],
-'transferencias.yml':['Gera as notas de transferência de Santo André para São Bernardo (Excel e PDF) e posta.','Todo dia, 13h37'],
+'transferencias.yml':['Gera as notas de transferência de Santo André para São Bernardo (Excel e PDF) e posta.','De segunda a sexta, 13h37 (segunda pega o fim de semana)'],
 'delivery.yml':['Confere iFood, App CB e 99Food pelo GIA e pode pausar ou ligar itens.','Todo dia, 09h40'],
 'food99.yml':['Confere no portal 99Food o funcionamento e a promoção das duas lojas.','Todo dia, 10h20'],
 'faturamento.yml':['Posta o faturamento diário de Santo André e São Bernardo.','Todo dia, por volta das 10h'],
