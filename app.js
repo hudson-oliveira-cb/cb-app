@@ -6,7 +6,7 @@ const R=[
 ['compras','🧾','Plan Compras','plancompras.yml','Gera as planilhas da semana no Drive.'],
 ['compras','⚖️','Sugestão de compras','sugestao.yml','Monta o balizador da semana.'],
 ['compras','🚨','Emergenciais e follow-up','emergenciais.yml','Envia os avisos de pedidos.'],
-['compras','🥤','Checar Telegram','pedidos-bebidas.yml','Lê seu ok e envia o pedido na hora. Sem o ok, nada é enviado.'],
+['compras','🥤','Checar Telegram','pedidos-bebidas.yml','Depois de responder OK no Telegram, toque aqui para enviar o pedido. Sem o ok, nada é enviado.'],
 ['compras','🍺','Pendências Ambev','ambev.yml','Atualiza a planilha e posta na Auditoria.'],
 ['compras','🥬','Comparativo Ceasa','ceasa.yml','Monta o comparativo do mês.'],
 ['compras','🔎','Auditoria de cotação','cotacao.yml','Processa a cotação nova.'],
@@ -70,7 +70,7 @@ const DESC={
 'faturamento.yml':['Posta o faturamento diário de Santo André e São Bernardo.','Todo dia, por volta das 10h'],
 'cmv.yml':['Atualiza o CMV Diário (transferências, baixas e faturamento) e posta o print.','Todo dia, 16h'],
 'consumo.yml':['Monta a prévia do painel de gás, energia e água.','Segunda, por volta de 15h15'],
-'consumo-fechamento.yml':['Fecha o consumo do mês anterior e posta uma vez, quando as quatro faturas estiverem no Excel.','Confere todo dia, por volta de 15h25'],
+'consumo-fechamento.yml':['Fecha o consumo do mês anterior e posta uma vez, quando as quatro faturas estiverem no Excel.','Confere segunda e quinta, por volta de 15h25'],
 'produtos.yml':['Levanta a venda por produto de Santo André e salva no Drive. Não posta nada.','Todo dia, por volta de 06h40'],
 'conferir.yml':['Confere se as rotinas do dia rodaram e dispara a que faltou.','Todo dia às 10h15 e 17h']};
 const BREVE=[['📥','Lançar recebimentos'],['🔍','Conferir transferências e lançamentos'],['🧮','Protocolo contas a pagar'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário']];
