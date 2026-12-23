@@ -165,7 +165,9 @@ function telaHist(){const item=el('input');item.placeholder='Item (ex.: limão t
    if(d.bloqueadas&&d.bloqueadas.length)n.push(el('p','','🔒 Seu usuário do Odoo não tem acesso a: '+d.bloqueadas.map(nl).join(', ')+'. Só as demais foram consultadas.'));
    if(!d.itens.length)n.push(el('p','','Nenhuma compra desse item no período.'));
    const blocos=[];
-   d.itens.forEach(i=>{const x=linha(i.item+' ('+i.und+')','Menor: '+R$(i.menor.preco)+' · '+i.menor.forn+' · '+nl(i.menor.loja)+' '+dia(i.menor.data),'Última compra de cada loja:',
+   const cons=c=>{if(!c)return el('small','','Consumo: não consegui calcular.');const und=c.und==='Units'?'und':c.und,q=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' '+und;
+    return el('b','','📦 Consumo (30 dias): Santo André '+q(c.lojas.STA)+' · São Bernardo '+q(c.lojas.SBC))};
+   d.itens.forEach(i=>{const x=linha(i.item+' ('+i.und+')',cons(i.consumo),'Menor: '+R$(i.menor.preco)+' · '+i.menor.forn+' · '+nl(i.menor.loja)+' '+dia(i.menor.data),'Última compra de cada loja:',
      ...i.por_loja.map(c=>nl(c.loja)+': '+R$(c.preco)+' · '+dia(c.data)+' · '+c.forn.split(' - ')[0]),...(i.sem.length?['Sem compra: '+i.sem.map(nl).join(', ')]:[]));
     const det=el('details'),sm=el('summary','',i.n+' compra(s), '+i.fornecedores+' fornecedor(es)');det.append(sm,...i.compras.map(c=>el('small','',dia(c.data)+' '+nl(c.loja)+' · '+R$(c.preco)+' x '+c.qtd+' · '+c.forn)));x.append(det);blocos.push(x)});
    const area=el('div');
