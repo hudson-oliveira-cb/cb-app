@@ -72,7 +72,7 @@ const DESC={
 'consumo.yml':['Monta a prévia do painel de gás, energia e água.','Segunda, por volta de 15h15'],
 'consumo-fechamento.yml':['Fecha o consumo do mês anterior e posta uma vez, quando as quatro faturas estiverem no Excel.','Confere todo dia, por volta de 15h25'],
 'produtos.yml':['Levanta a venda por produto de Santo André e salva no Drive. Não posta nada.','Todo dia, por volta de 06h40'],
-'conferir.yml':['Confere se as rotinas do dia rodaram e dispara a que faltou.','Várias vezes ao dia, das 07h às 17h']};
+'conferir.yml':['Confere se as rotinas do dia rodaram e dispara a que faltou.','Todo dia às 10h15 e 17h']};
 const BREVE=[['📥','Lançar recebimentos'],['🔍','Conferir transferências e lançamentos'],['🧮','Protocolo contas a pagar'],['🔁','Lançar transferências'],['🍮','Lançar sobremesas'],['🔢','Digitar inventário']];
 const $=id=>document.getElementById(id);let tab='compras',state={},timer;
 const key=()=>{try{return localStorage.getItem('k')||''}catch(e){return''}};
