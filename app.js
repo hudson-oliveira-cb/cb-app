@@ -6,7 +6,7 @@ const R=[
 ['compras','🧾','Plan Compras','plancompras.yml','Gera as planilhas da semana no Drive.'],
 ['compras','⚖️','Sugestão de compras','sugestao.yml','Monta o balizador da semana.'],
 ['compras','🚨','Emergenciais e follow-up','emergenciais.yml','Envia os avisos de pedidos.'],
-['compras','🥤','Checar Telegram','pedidos-bebidas.yml','Depois de responder OK no Telegram, toque aqui para enviar o pedido. Sem o ok, nada é enviado.'],
+['compras','🥤','Pedidos de bebidas','pedidos-bebidas.yml','Lê o seu OK no Telegram e envia o pedido aprovado. Sem o ok, nada é enviado.'],
 ['compras','🍺','Pendências Ambev','ambev.yml','Atualiza a planilha e posta na Auditoria.'],
 ['compras','🥬','Comparativo Ceasa','ceasa.yml','Monta o comparativo do mês.'],
 ['compras','🔎','Auditoria de cotação','cotacao.yml','Processa a cotação nova.'],
@@ -31,7 +31,7 @@ const CURTA={
 'plancompras.yml':'Gera as planilhas de compras das famílias da semana e avisa os compradores.',
 'sugestao.yml':'Monta o balizador de compras da semana pelo estoque e transferências.',
 'emergenciais.yml':'Acompanha pedidos emergenciais e atrasados e envia os avisos.',
-'pedidos-bebidas.yml':'Cota Femsa e Ambev e lê sua resposta. Sem o seu ok, nada é enviado.',
+'pedidos-bebidas.yml':'Femsa e Ambev: cota agora ou envia o que você já aprovou. Sem o seu ok, nada é enviado.',
 'ambev.yml':'Atualiza as pendências da Ambev com as notas e confere o recebimento.',
 'ceasa.yml':'Compara os preços de hortifruti do mês entre as lojas de SP.',
 'cotacao.yml':'Sorteia itens cotados e monta o mapa de auditoria da semana.',
@@ -55,7 +55,7 @@ const DESC={
 'plancompras.yml':['Monta as planilhas de planejamento de compras das famílias da semana, salva no Drive e avisa os compradores.','Segunda, por volta das 10h'],
 'sugestao.yml':['Monta o balizador de compras da semana pelo estoque e pelas transferências. Itens ainda negativos vão para a Auditoria.','Quarta, por volta de 08h40'],
 'emergenciais.yml':['Acompanha pedidos emergenciais e atrasados e manda os avisos. Hoje está só em aviso: não cancela nada no Odoo.','Segunda a sexta, 07h52'],
-'pedidos-bebidas.yml':['Respondeu o ok no Telegram e não quer esperar? Rode de verdade: o robô lê a resposta e envia o pedido na hora. Sem o ok, nada é enviado.','Segunda às 10h37 (cota) e dia útil às 16h30 (lê as respostas)'],
+'pedidos-bebidas.yml':['Cotar agora: monta a cotação Femsa e Ambev e manda no Telegram para o seu ok. Já respondeu o ok? Use o botão de enviar. Sem o ok, nada é enviado.','Segunda às 10h37 (cota) e dia útil às 16h30 (lê as respostas)'],
 'ambev.yml':['Atualiza a planilha de pendências da Ambev com as notas, confere o recebimento no Odoo e posta na Auditoria.','Terça e sexta, por volta de 14h50'],
 'ceasa.yml':['Compara os preços de hortifruti entre as lojas de SP no mês anterior e salva no Drive.','Dia 5, por volta das 10h'],
 'cotacao.yml':['Sorteia itens cotados com 3 ou mais preços e monta o mapa de auditoria da semana.','Junto com outras rotinas, quando chega planilha nova'],
@@ -113,10 +113,11 @@ function ask(r){preparaSom();const[faz,quando]=DESC[r[3]]||[r[4],''];
  if(quando)n.push(el('p','','🕒 Roda sozinha: '+quando));
  n.push(el('p','','Última vez: '+label(r[3])));
  if(running(state[r[3]]))return sheet(...n,btn('Fechar','',close));
- if(r[5]===null)n.push(btn('Rodar agora','pri',()=>go(r,null)));
+ if(r[3]==='pedidos-bebidas.yml')n.push(btn('Cotar agora','pri',()=>go(r,'0',{acao:'cotar'})),btn('Já dei o OK: enviar','',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
+ else if(r[5]===null)n.push(btn('Rodar agora','pri',()=>go(r,null)));
  else n.push(el('p','','Rodando de verdade: '+r[4]),btn('Rodar de verdade','pri',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
  sheet(...n,btn('Fechar','',close))}
-async function go(r,p){close();const inputs=p===null?{}:{piloto:p,...(r[5]||{})};
+async function go(r,p,mais){close();const inputs=p===null?{}:{piloto:p,...(r[5]||{}),...(mais||{})};
  state[r[3]]={status:'queued',created_at:new Date().toISOString()};draw();
  try{const q=await api(r[3]+'/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs})});
   if(!q.ok)throw q.status;disparadas[r[3]]=Date.now();toast('Disparado. Aviso aqui quando terminar.');setTimeout(load,8000)}
