@@ -18,7 +18,9 @@ const R=[
 ['loja','📝','Requisições atrasadas','requisicoes.yml','Avisa na Auditoria. Na segunda também dispara o Plan Compras.'],
 ['loja','🚚','Transferências entre lojas','transferencias.yml','Posta as notas do dia.'],
 ['delivery','📱','Cardápio delivery','delivery.yml','Confere os canais e pode pausar ou ligar itens.'],
+['delivery','📶','Canais de venda','canais-delivery.yml','Preenche a planilha do mês anterior e posta os prints no Telegram.'],
 ['delivery','🟡','Portal 99Food','food99.yml','Confere funcionamento e promoção; pode ajustar.'],
+['gestao','🔠','Curva ABC','curva-abc.yml','Gera a Curva ABC do mês anterior e salva no Drive.'],
 ['gestao','💰','Faturamento diário','faturamento.yml','Posta o faturamento das duas lojas.'],
 ['gestao','📉','CMV diário','cmv.yml','Atualiza a planilha e posta.'],
 ['gestao','🔥','Consumo (prévia)','consumo.yml','Gás, energia e água.'],
@@ -28,6 +30,8 @@ const R=[
 ];
 // descrição curta que aparece no cartão
 const CURTA={
+'curva-abc.yml':'Curva ABC do mês anterior, salva no Drive.',
+'canais-delivery.yml':'Pedidos e faturamento do delivery por canal, com prints no Telegram.',
 'plancompras-frutos.yml':'Busca o estoque atual no Odoo e atualiza a planilha, mantendo o que foi digitado.',
 'estoque.yml':'Lista os itens com estoque negativo por centro de custo e posta na Auditoria.',
 'plancompras.yml':'Gera as planilhas de compras das famílias da semana e avisa os compradores.',
@@ -53,6 +57,8 @@ const CURTA={
 'conferir.yml':'Confere as rotinas do dia e dispara a que faltou.'};
 // resumo de cada rotina: [o que faz, quando roda sozinha]
 const DESC={
+'curva-abc.yml':['Gera no Odoo a Curva ABC de Santo André do mês anterior e salva o Excel no Drive.','Dia 5, por volta das 10h (tenta até o dia 8)'],
+'canais-delivery.yml':['Preenche o mês anterior na planilha de canais de delivery (SBC e STA) com dados do Simphony e posta os prints.','Dia 2, por volta das 10h (tenta até o dia 4)'],
 'plancompras-frutos.yml':['Busca o estoque e os pedidos em aberto no Odoo e atualiza a planilha de Frutos do Mar da semana, mantendo o que você digitou. Não avisa nos grupos. Salve e feche a planilha antes; leva uns 6 minutos.',''],
 'estoque.yml':['Mostra os itens com estoque negativo no Odoo, por centro de custo, e salva o Excel no Drive.','Terça, por volta de 08h50'],
 'plancompras.yml':['Monta as planilhas de planejamento de compras das famílias da semana, salva no Drive e avisa os compradores.','Segunda, por volta das 10h'],
