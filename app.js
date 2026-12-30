@@ -4,6 +4,7 @@ const TABS=[['compras','🛒','Compras'],['loja','🏪','Loja'],['delivery','�
 const R=[
 ['compras','📦','Estoque negativo','estoque.yml','Posta os álbuns no grupo da Auditoria.'],
 ['compras','🧾','Plan Compras','plancompras.yml','Gera as planilhas da semana no Drive.'],
+['compras','🐟','Frutos do Mar: atualizar estoque','plancompras-frutos.yml','Atualiza a planilha no Drive.'],
 ['compras','⚖️','Sugestão de compras','sugestao.yml','Monta o balizador da semana.'],
 ['compras','🚨','Emergenciais e follow-up','emergenciais.yml','Envia os avisos de pedidos.'],
 ['compras','🥤','Pedidos de bebidas','pedidos-bebidas.yml','Lê o seu OK no Telegram e envia o pedido aprovado. Sem o ok, nada é enviado.'],
@@ -27,6 +28,7 @@ const R=[
 ];
 // descrição curta que aparece no cartão
 const CURTA={
+'plancompras-frutos.yml':'Busca o estoque atual no Odoo e atualiza a planilha, mantendo o que foi digitado.',
 'estoque.yml':'Lista os itens com estoque negativo por centro de custo e posta na Auditoria.',
 'plancompras.yml':'Gera as planilhas de compras das famílias da semana e avisa os compradores.',
 'sugestao.yml':'Monta o balizador de compras da semana pelo estoque e transferências.',
@@ -51,6 +53,7 @@ const CURTA={
 'conferir.yml':'Confere as rotinas do dia e dispara a que faltou.'};
 // resumo de cada rotina: [o que faz, quando roda sozinha]
 const DESC={
+'plancompras-frutos.yml':['Busca o estoque e os pedidos em aberto no Odoo e atualiza a planilha de Frutos do Mar da semana, mantendo o que você digitou. Não avisa nos grupos. Salve e feche a planilha antes; leva uns 6 minutos.',''],
 'estoque.yml':['Mostra os itens com estoque negativo no Odoo, por centro de custo, e salva o Excel no Drive.','Terça, por volta de 08h50'],
 'plancompras.yml':['Monta as planilhas de planejamento de compras das famílias da semana, salva no Drive e avisa os compradores.','Segunda, por volta das 10h'],
 'sugestao.yml':['Monta o balizador de compras da semana pelo estoque e pelas transferências. Itens ainda negativos vão para a Auditoria.','Quarta, por volta de 08h40'],
@@ -113,7 +116,8 @@ function ask(r){preparaSom();const[faz,quando]=DESC[r[3]]||[r[4],''];
  if(quando)n.push(el('p','','🕒 Roda sozinha: '+quando));
  n.push(el('p','','Última vez: '+label(r[3])));
  if(running(state[r[3]]))return sheet(...n,btn('Fechar','',close));
- if(r[3]==='pedidos-bebidas.yml')n.push(btn('Cotar agora','pri',()=>go(r,'0',{acao:'cotar'})),btn('Já dei o OK: enviar','',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
+ if(r[3]==='plancompras-frutos.yml')n.push(btn('Atualizar agora','pri',()=>go(r,'0')));
+ else if(r[3]==='pedidos-bebidas.yml')n.push(btn('Cotar agora','pri',()=>go(r,'0',{acao:'cotar'})),btn('Já dei o OK: enviar','',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
  else if(r[5]===null)n.push(btn('Rodar agora','pri',()=>go(r,null)));
  else n.push(el('p','','Rodando de verdade: '+r[4]),btn('Rodar de verdade','pri',()=>go(r,'0')),btn('Só testar (não posta nem altera)','',()=>go(r,'1')));
  sheet(...n,btn('Fechar','',close))}
@@ -266,3 +270,7 @@ function mostraCouv(hb,est){const T='🎭 Couvert',agora=btn('Checar agora','pri
  telaMon(T,[el('p','','Última rodada: '+hora(hb.ultima_rodada)),
   linha('Contas lidas hoje: '+(hb.contas_lidas!=null?hb.contas_lidas:c.length),'Abertas agora: '+ab),
   linha((pend>0?'🚨 ':'✅ ')+'Alertas: '+al.length,co+' corrigidas'+(pend>0?' · '+pend+' ainda em aberto':'')+(gr?' · '+gr+' com problema grave':''))],[agora,trocar(()=>telaCouv()),btn('Fechar','',fechar)])}
+
+// link "Atualizar estoque" de dentro da planilha: abre já na janela do botão
+async function atalho(){if(location.hash!=='#frutos'||!key())return;history.replaceState(null,'',location.pathname);tab='compras';draw();await load();ask(R.find(r=>r[3]==='plancompras-frutos.yml'))}
+addEventListener('hashchange',atalho);atalho();
