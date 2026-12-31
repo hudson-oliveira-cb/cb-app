@@ -1,5 +1,5 @@
 const API='https://api.github.com/repos/hudson-oliveira-cb/cb-rotinas/actions/workflows/';
-const TABS=[['compras','🛒','Compras'],['loja','🏪','Loja'],['delivery','🛵','Delivery'],['gestao','📊','Gestão'],['monitor','🌡️','Monitor'],['breve','⏳','No Claude']];
+const TABS=[['compras','🛒','Compras'],['loja','🏪','Loja'],['delivery','🛵','Delivery'],['gestao','📊','Gestão'],['monitor','🌡️','Monitor'],['breve','📲','Outra conta']];
 // [aba, ícone, nome, arquivo, o que faz ao rodar de verdade, entradas extras]
 const R=[
 ['compras','📦','Estoque negativo','estoque.yml','Posta os álbuns no grupo da Auditoria.'],
@@ -102,7 +102,7 @@ function draw(){
  $('nav').replaceChildren(...TABS.map(([id,i,n])=>{const b=el('button',id===tab?'on':'');b.append(el('span','',i),n);b.onclick=()=>{tab=id;draw();load()};return b}));
  const card=(i,n,sub,r)=>{const c=el('div','card'+(r?'':' soon')),x=el('div','tx');x.append(el('b','',n));if(r)x.append(el('small','quando',sub));c.append(el('div','ic',i),x);
   if(r){c.onclick=()=>ask(r);const b=el('button','run','▶');b.setAttribute('aria-label','Rodar '+n);b.disabled=running(state[r[3]]);c.append(b)}c.append(el('p','desc',r?CURTA[r[3]]||r[4]:sub));return c};
- $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Ainda precisa do Claude'))
+ $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Roda no Claude da conta compras (CB Santo André)'))
   :tab==='monitor'?[tile('🌡️','Temperatura','Última leitura da câmara fria. Toque para ver ou checar agora.',telaTemp),tile('🎭','Couvert','Contas do salão conferidas no Simphony. Toque para ver ou checar agora.',telaCouv)]
   :[...(tab==='gestao'?[tile('🏢','Escritório virtual','Agentes, pendências e o Gerente. Abre no Claude.',()=>window.open('https://claude.ai/artifact/QaairR9gEUqiiqKCxKKuQp','_blank'))]:[]),
    ...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
