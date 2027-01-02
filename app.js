@@ -105,6 +105,7 @@ function draw(){
  $('main').replaceChildren(...(tab==='breve'?BREVE.map(([i,n])=>card(i,n,'Roda no Claude da conta compras (CB Santo André)'))
   :tab==='monitor'?[tile('🌡️','Temperatura','Última leitura da câmara fria. Toque para ver ou checar agora.',telaTemp),tile('🎭','Couvert','Contas do salão conferidas no Simphony. Toque para ver ou checar agora.',telaCouv)]
   :[...(tab==='gestao'?[tile('🏢','Escritório virtual','Agentes, pendências e o Gerente. Abre no Claude.',()=>window.open('https://claude.ai/artifact/QaairR9gEUqiiqKCxKKuQp','_blank'))]:[]),
+   ...(tab==='loja'?[tile('⭐','Avaliações Google','Santo André: o resumo do dia sai à meia-noite no grupo NPS (Zapier). Toque para ver e responder no Google.',()=>window.open('https://business.google.com/reviews','_blank','noopener'))]:[]),
    ...(tab==='compras'?[tile('🗂️','Histórico de preços','Digite o item e veja quanto pagou.',telaHist),tile('🛒','Aprovar SDC','Confere com a cotação e você aprova.',telaSdc),tile('💲','Análise de cotação','Cotação do Drive x histórico de compra.',telaCot)]:[]),
    ...R.filter(r=>r[0]===tab).map(r=>card(r[1],r[2],label(r[3]),r))]))}
 const disparadas={};
